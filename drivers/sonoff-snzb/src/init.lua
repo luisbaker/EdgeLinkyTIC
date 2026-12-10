@@ -102,11 +102,17 @@ local function added_handler(driver, device)
   device:send(TemperatureMeasurement.attributes.MinMeasuredValue:read(device))
 end
 
-local function do_configure(driver, device)
+local function send_configuration(device)
   apply_configuration(device)
   device:configure()
-  device:set_field(PENDING_CONFIG, nil, { persist = true })
   log.info(string.format("%s : envoi au moins toutes les %d min", tostring(device.label), pref_number(device, "reportInterval", 10)))
+end
+
+-- A l'appairage ou a la bascule, le capteur dort souvent : on envoie quand meme,
+-- et on garde la config en attente pour la renvoyer au prochain message recu.
+local function do_configure(driver, device)
+  send_configuration(device)
+  device:set_field(PENDING_CONFIG, true, { persist = true })
 end
 
 local function info_changed(driver, device, event, args)
@@ -121,13 +127,15 @@ end
 
 local function driver_switched(driver, device, event, args)
   do_configure(driver, device)
+  pcall(function() device:try_update_metadata({ provisioning_state = "PROVISIONED" }) end)
 end
 
 -- Appele a chaque message : le capteur est reveille a ce moment-la
 local function maybe_reconfigure(driver, device)
   if device:get_field(PENDING_CONFIG) then
     log.info(tostring(device.label) .. " est reveille : envoi de la configuration")
-    do_configure(driver, device)
+    send_configuration(device)
+    device:set_field(PENDING_CONFIG, nil, { persist = true })
   end
 end
 
