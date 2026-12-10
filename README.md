@@ -83,7 +83,8 @@ Driver séparé **SONOFF Temperature Luis** (`drivers/sonoff-snzb/`), repris du 
 
 - Le driver officiel configure le SNZB-02P à **une mesure toutes les 2 h au plus**, et seulement si la température varie de **0,5 °C** (`configurations.lua`, `EWELINK_HUMIDITY_TEMP_SENSOR`). Dans une pièce chauffée, on ne voit donc qu'un relevé toutes les 2 h.
 - Ici, l'**intervalle** (5 à 120 min, 10 par défaut) et le **seuil de température** (0,1 / 0,2 / 0,5 °C, 0,2 par défaut) se règlent dans l'app. Humidité à 1 %.
-- Le reste vient du driver officiel : gestionnaires par défaut, corrections `tempOffset` / `humidityOffset`, plage min/max.
+- **Chaque relevé apparaît dans l'historique**, même si la valeur n'a pas changé (`state_change`). Sinon SmartThings ne note rien et le capteur semble muet.
+- Le reste vient du driver officiel : corrections `tempOffset` / `humidityOffset` (appliquées par la plateforme), plage min/max, batterie.
 - Le capteur dort : après un changement de réglage, la configuration lui est envoyée au prochain message reçu. Après la bascule sur ce driver, appuie sur son bouton.
 - Plus d'envois = pile qui dure moins longtemps.
 

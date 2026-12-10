@@ -50,6 +50,22 @@ local temperature_measurement_min_max_attr_handler = function(minOrMax)
   end
 end
 
+-- Comme les gestionnaires par defaut du SDK (valeur en C, sans correction : la plateforme
+-- applique tempOffset / humidityOffset), mais avec state_change : chaque releve apparait
+-- dans l'historique, meme si la valeur n'a pas change.
+local function temperature_handler(driver, device, value, zb_rx)
+  if value.value == nil or value.value == -0x8000 then return end -- 0x8000 : mesure invalide
+  device:emit_event_for_endpoint(zb_rx.address_header.src_endpoint.value,
+    capabilities.temperatureMeasurement.temperature({ value = value.value / 100.0, unit = "C" }, { state_change = true }))
+end
+
+local function humidity_handler(driver, device, value, zb_rx)
+  if value.value == nil or value.value == 0xFFFF then return end -- 0xFFFF : mesure invalide
+  local pct = math.min(100, math.floor(value.value / 100.0 + 0.5))
+  device:emit_event_for_endpoint(zb_rx.address_header.src_endpoint.value,
+    capabilities.relativeHumidityMeasurement.humidity({ value = pct }, { state_change = true }))
+end
+
 local function pref_number(device, name, default)
   local v = device.preferences and tonumber(device.preferences[name])
   return v or default
@@ -159,6 +175,10 @@ local zigbee_sonoff_driver = {
       [TemperatureMeasurement.ID] = {
         [TemperatureMeasurement.attributes.MinMeasuredValue.ID] = temperature_measurement_min_max_attr_handler(temperature_measurement_defaults.MIN_TEMP),
         [TemperatureMeasurement.attributes.MaxMeasuredValue.ID] = temperature_measurement_min_max_attr_handler(temperature_measurement_defaults.MAX_TEMP),
+        [TemperatureMeasurement.attributes.MeasuredValue.ID] = temperature_handler,
+      },
+      [RelativeHumidity.ID] = {
+        [RelativeHumidity.attributes.MeasuredValue.ID] = humidity_handler,
       }
     }
   },
