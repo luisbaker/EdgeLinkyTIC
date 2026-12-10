@@ -2,9 +2,6 @@
 
 ## Non publié
 
-### Capteur SONOFF SNZB-02P
-- Prise en charge du SONOFF SNZB-02P (`eWeLink/SNZB-02P`) avec le profil température/humidité : rapports configurés à l'intervalle choisi (5 à 60 min) et à 0,1 °C / 1 %, au lieu d'environ 2 h avec le driver officiel. Non testé sur un vrai capteur.
-
 ### Signal Zigbee sur tous les appareils
 - Qualité du signal (LQI, RSSI, capacité `signalStrength`) sur tous les appareils Tuya, publiée à partir de n'importe quel message reçu, au plus toutes les 5 minutes (comme le ZLinky).
 - Prise TS011F : les sections Aujourd'hui / Cette semaine / Ce mois-ci ont été retirées de la page.

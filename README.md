@@ -29,7 +29,6 @@ Les échelles, datapoints et attributs viennent du code open source de [Zigbee2M
 | Prise murale sans mesure (BSEED) | `TS011F` / `_TZ3000_o1jzcxou` | ✅ testé |
 | Capteur de luminosité | `TS0222` / `_TZ3000_hy6ncvmw` | ✅ testé |
 | Capteur température / humidité | `ZG-227Z` / `HOBEIAN` | ✅ testé |
-| Capteur température / humidité SONOFF | `SNZB-02P` / `eWeLink` | ⚠️ non testé |
 | Ruban LED RGB | `TS0503B` / `_TZ3210_wp1k8xws` | ✅ testé (commandes acceptées) |
 | Module ZLinky TIC (compteur Linky) | `ZLinky_TIC` / `LiXee` | ⚠️ non testé avec un vrai module |
 | Ampoule Yeelight 1S Color (Wi-Fi) | `color4` (YLDP13YL), driver Yeelight LAN | ✅ testé |
@@ -71,7 +70,6 @@ Les réglages Tuya des prises sont les attributs `0x8002` (état après coupure)
 - **Chaque mesure apparaît comme une mise à jour dans l'app**, même si la valeur n'a pas changé (`state_change`). Sinon, SmartThings ne note rien et le capteur semble bloqué. Les doublons à moins de 60 s sont ignorés.
 - **Intervalle d'envoi réglable** (5 à 60 min, 15 par défaut). Le capteur dort : la configuration lui est envoyée à son prochain réveil, et n'est notée comme appliquée qu'à ce moment-là.
 - Corrections de température et d'humidité, et échelle ÷100 / ÷10 si un capteur envoie des valeurs 10 fois trop grandes.
-- **SONOFF SNZB-02P** : même profil et mêmes réglages. Il n'utilise que les clusters standard (÷100). Avec le driver officiel, il n'envoie la température qu'environ toutes les 2 h ; ici le driver lui impose l'intervalle choisi et un seuil de 0,1 °C. Après avoir basculé le capteur sur ce driver, appuie sur son bouton pour qu'il reçoive la configuration.
 
 ### Ruban LED RGB — TS0503B
 - Marche/arrêt, **variation** et **couleur**.
