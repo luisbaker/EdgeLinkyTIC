@@ -1,0 +1,6 @@
+name: 'SONOFF Temperature Luis'
+packageKey: 'sonoff-snzb-luis'
+permissions:
+  zigbee: {}
+description: "Capteur SONOFF SNZB-02P avec intervalle d'envoi reglable. Base sur le driver officiel zigbee-humidity-sensor. github.com/luisbaker/EdgeLinkyTIC"
+vendorSupportInformation: "https://github.com/luisbaker/EdgeLinkyTIC/issues"

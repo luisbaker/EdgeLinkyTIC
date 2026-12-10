@@ -1,9 +1,10 @@
 # Zigbee Luis — drivers SmartThings Edge (Tuya + ZLinky TIC + Yeelight)
 
-Deux drivers **SmartThings Edge**, open source (Apache-2.0), qui tournent en local sur le hub (SmartThings Station, hubs v2/v3, Aeotec), sans cloud :
+Trois drivers **SmartThings Edge**, open source (Apache-2.0), qui tournent en local sur le hub (SmartThings Station, hubs v2/v3, Aeotec), sans cloud :
 
 - **Zigbee Luis (Tuya et ZLinky)** (dossier racine) : appareils Zigbee Tuya courants et module **ZLinky TIC** qui lit un compteur Linky ;
-- **Yeelight LAN Luis** (`drivers/yeelight-lan/`) : ampoules **Yeelight Wi-Fi** pilotées en local, sans app ni cloud Yeelight. Voir [Ampoules Yeelight (Wi-Fi)](#ampoules-yeelight-wi-fi).
+- **Yeelight LAN Luis** (`drivers/yeelight-lan/`) : ampoules **Yeelight Wi-Fi** pilotées en local, sans app ni cloud Yeelight. Voir [Ampoules Yeelight (Wi-Fi)](#ampoules-yeelight-wi-fi) ;
+- **SONOFF Temperature Luis** (`drivers/sonoff-snzb/`) : capteur **SONOFF SNZB-02P** avec intervalle d'envoi réglable. Voir [Capteur SONOFF SNZB-02P](#capteur-sonoff-snzb-02p).
 
 Les échelles, datapoints et attributs viennent du code open source de [Zigbee2MQTT](https://github.com/Koenkk/zigbee-herdsman-converters) et de [Home Assistant (ZHA)](https://github.com/zigpy/zha-device-handlers), comparés aux [drivers officiels SmartThings](https://github.com/SmartThingsCommunity/SmartThingsEdgeDrivers).
 
@@ -32,6 +33,7 @@ Les échelles, datapoints et attributs viennent du code open source de [Zigbee2M
 | Ruban LED RGB | `TS0503B` / `_TZ3210_wp1k8xws` | ✅ testé (commandes acceptées) |
 | Module ZLinky TIC (compteur Linky) | `ZLinky_TIC` / `LiXee` | ⚠️ non testé avec un vrai module |
 | Ampoule Yeelight 1S Color (Wi-Fi) | `color4` (YLDP13YL), driver Yeelight LAN | ✅ testé |
+| Capteur température / humidité SONOFF | `SNZB-02P` / `eWeLink`, driver SONOFF Temperature Luis | ⚠️ non testé |
 
 « Testé » veut dire : installé sur une SmartThings Station, valeurs vérifiées dans les logs du hub et dans l'app.
 
@@ -74,6 +76,16 @@ Les réglages Tuya des prises sont les attributs `0x8002` (état après coupure)
 ### Ruban LED RGB — TS0503B
 - Marche/arrêt, **variation** et **couleur**.
 - Les contrôleurs RGB Tuya ont, en mode couleur, leur **propre luminosité interne** : avec les seules commandes standard, la couleur pouvait rester faible même à 100 %. Comme Zigbee2MQTT (`lib/tuya.ts`), le driver envoie la commande Tuya `0x06` du cluster ColorControl (teinte, saturation, luminosité) après la commande `0xF0` (mode RGB), en plus de la commande standard de niveau.
+
+## Capteur SONOFF SNZB-02P
+
+Driver séparé **SONOFF Temperature Luis** (`drivers/sonoff-snzb/`), repris du driver officiel [`zigbee-humidity-sensor`](https://github.com/SmartThingsCommunity/SmartThingsEdgeDrivers/tree/main/drivers/SmartThings/zigbee-humidity-sensor) (Apache-2.0).
+
+- Le driver officiel configure le SNZB-02P à **une mesure toutes les 2 h au plus**, et seulement si la température varie de **0,5 °C** (`configurations.lua`, `EWELINK_HUMIDITY_TEMP_SENSOR`). Dans une pièce chauffée, on ne voit donc qu'un relevé toutes les 2 h.
+- Ici, l'**intervalle** (5 à 120 min, 10 par défaut) et le **seuil de température** (0,1 / 0,2 / 0,5 °C, 0,2 par défaut) se règlent dans l'app. Humidité à 1 %.
+- Le reste vient du driver officiel : gestionnaires par défaut, corrections `tempOffset` / `humidityOffset`, plage min/max.
+- Le capteur dort : après un changement de réglage, la configuration lui est envoyée au prochain message reçu. Après la bascule sur ce driver, appuie sur son bouton.
+- Plus d'envois = pile qui dure moins longtemps.
 
 ## Ampoules Yeelight (Wi-Fi)
 

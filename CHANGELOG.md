@@ -2,6 +2,10 @@
 
 ## Non publié
 
+### Nouveau driver : SONOFF Temperature Luis
+- Driver séparé (`drivers/sonoff-snzb/`) pour le SONOFF SNZB-02P, repris du driver officiel `zigbee-humidity-sensor`.
+- Intervalle d'envoi (5 à 120 min) et seuil de température (0,1 à 0,5 °C) réglables, au lieu de 2 h et 0,5 °C dans le driver officiel. Non testé sur un vrai capteur.
+
 ### Signal Zigbee sur tous les appareils
 - Qualité du signal (LQI, RSSI, capacité `signalStrength`) sur tous les appareils Tuya, publiée à partir de n'importe quel message reçu, au plus toutes les 5 minutes (comme le ZLinky).
 - Prise TS011F : les sections Aujourd'hui / Cette semaine / Ce mois-ci ont été retirées de la page.

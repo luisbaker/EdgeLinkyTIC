@@ -1,0 +1,89 @@
+# Repris du profil officiel humidity-temp-battery, avec les reglages d'envoi en plus
+name: sonoff-temp-humidity-battery
+components:
+- id: main
+  capabilities:
+  - id: temperatureMeasurement
+    version: 1
+  - id: relativeHumidityMeasurement
+    version: 1
+  - id: battery
+    version: 1
+  - id: firmwareUpdate
+    version: 1
+  - id: refresh
+    version: 1
+  categories:
+  - name: TempHumiditySensor
+preferences:
+  - preferenceId: tempOffset
+    explicit: true
+  - preferenceId: humidityOffset
+    explicit: true
+  - name: "reportInterval"
+    title: "Intervalle d'envoi (minutes)"
+    description: "Le capteur envoie au moins une mesure a cet intervalle. Applique a son prochain reveil."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        "5": "5 min"
+        "10": "10 min"
+        "15": "15 min"
+        "30": "30 min"
+        "60": "60 min"
+        "120": "120 min (driver officiel)"
+      default: "10"
+  - name: "tempChange"
+    title: "Seuil de temperature"
+    description: "Le capteur envoie aussi des que la temperature varie de ce seuil."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        "10": "0,1 C"
+        "20": "0,2 C"
+        "50": "0,5 C (driver officiel)"
+      default: "20"
+deviceConfig:
+  dashboard:
+    states:
+      - component: main
+        capability: temperatureMeasurement
+        version: 1
+        group: main
+        composite: true
+      - component: main
+        capability: relativeHumidityMeasurement
+        version: 1
+        group: main
+        values:
+          - label: "  {{humidity.value}} {{humidity.unit}}"
+        composite: true
+    actions: []
+    basicPlus: []
+  detailView:
+    - component: main
+      capability: temperatureMeasurement
+      version: 1
+    - component: main
+      capability: relativeHumidityMeasurement
+      version: 1
+    - component: main
+      capability: battery
+      version: 1
+    - component: main
+      capability: refresh
+      version: 1
+  automation:
+    conditions:
+      - component: main
+        capability: temperatureMeasurement
+        version: 1
+      - component: main
+        capability: relativeHumidityMeasurement
+        version: 1
+      - component: main
+        capability: battery
+        version: 1
+    actions: []

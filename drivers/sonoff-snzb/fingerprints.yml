@@ -1,0 +1,7 @@
+zigbeeManufacturer:
+  # Meme empreinte que le driver officiel zigbee-humidity-sensor
+  - id: eWeLink/SNZB-02P
+    deviceLabel: SONOFF Zigbee Temperature and Humidity Sensor
+    manufacturer: eWeLink
+    model: SNZB-02P
+    deviceProfileName: sonoff-temp-humidity-battery
