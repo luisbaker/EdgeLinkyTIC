@@ -93,8 +93,16 @@ local function apply_configuration(device)
   end
 end
 
+-- Changer cette valeur force le renvoi de la configuration apres une mise a jour du driver
+local CONFIG_VERSION = 2
+local CONFIG_VERSION_FIELD = "config_version"
+
 local function device_init(driver, device)
   apply_configuration(device)
+  if device:get_field(CONFIG_VERSION_FIELD) ~= CONFIG_VERSION then
+    device:set_field(PENDING_CONFIG, true, { persist = true })
+    device:set_field(CONFIG_VERSION_FIELD, CONFIG_VERSION, { persist = true })
+  end
 end
 
 local function added_handler(driver, device)
