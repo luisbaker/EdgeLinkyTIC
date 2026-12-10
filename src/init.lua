@@ -4,6 +4,7 @@
 --   * Prise TS011F (_TZ3000_o1jzcxou, BSEED)    : on/off seul (pas de mesure), reglages Tuya
 --   * Capteur lux TS0222 (_TZ3000_hy6ncvmw)     : luminosite + batterie (canal Tuya), anti-spam
 --   * Capteur ZG-227Z (HOBEIAN)                : temperature + humidite + batterie
+--   * Capteur SNZB-02P (SONOFF / eWeLink)      : idem, clusters standard, intervalle reglable
 --   * Ruban LED TS0503B (_TZ3210_wp1k8xws)      : on/off, variation, couleur
 -- Tous : signal Zigbee (LQI/RSSI), version du firmware.
 --
@@ -89,7 +90,9 @@ local function is_metered_plug(device)
 end
 local function is_lux(device) return device:get_model() == "TS0222" end
 local function is_light(device) return device:get_model() == "TS0503B" end
-local function is_temp(device) return device:get_model() == "ZG-227Z" end
+-- ZG-227Z (Tuya) et SNZB-02P (SONOFF, clusters standard) partagent la meme logique
+local TEMP_MODELS = { ["ZG-227Z"] = true, ["SNZB-02P"] = true }
+local function is_temp(device) return TEMP_MODELS[device:get_model()] == true end
 
 local function pref(device, name, default)
   local v = device.preferences and device.preferences[name]
