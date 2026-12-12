@@ -35,7 +35,7 @@ Les échelles, datapoints et attributs viennent du code open source de [Zigbee2M
 | Module ZLinky TIC (compteur Linky) | `ZLinky_TIC` / `LiXee` | ⚠️ non testé avec un vrai module |
 | Ampoule Yeelight 1S Color (Wi-Fi) | `color4` (YLDP13YL), driver Yeelight LAN | ✅ testé |
 | Capteur température / humidité SONOFF | `SNZB-02P` / `eWeLink`, driver SONOFF Temperature Luis | ✅ installé sur Edge |
-| Vanne thermostatique SONOFF | `TRVZB` / `SONOFF`, driver SONOFF TRVZB Luis | ⚠️ non testé |
+| Vanne thermostatique SONOFF | `TRVZB` / `SONOFF`, driver SONOFF TRVZB Luis | ✅ testé (5 vannes) |
 
 « Testé » veut dire : installé sur une SmartThings Station, valeurs vérifiées dans les logs du hub et dans l'app.
 
@@ -92,14 +92,16 @@ Driver séparé **SONOFF Temperature Luis** (`drivers/sonoff-snzb/`), repris du 
 
 ## Vanne thermostatique SONOFF TRVZB
 
-Driver séparé **SONOFF TRVZB Luis** (`drivers/sonoff-trvzb/`), basé sur les clusters Zigbee de [Zigbee2MQTT (`src/devices/sonoff.ts`)](https://github.com/Koenkk/zigbee-herdsman-converters/blob/master/src/devices/sonoff.ts).
+Driver séparé **SONOFF TRVZB Luis** (`drivers/sonoff-trvzb/`), aligné sur le driver officiel SmartThings [`zigbee-thermostat`](https://github.com/SmartThingsCommunity/SmartThingsEdgeDrivers/tree/main/drivers/SmartThings/zigbee-thermostat), le quirk Home Assistant ZHA ([`zhaquirks/sonoff/trvzb.py`](https://github.com/zigpy/zha-device-handlers/blob/dev/zhaquirks/sonoff/trvzb.py)) et [Zigbee2MQTT (`src/devices/sonoff.ts`)](https://github.com/Koenkk/zigbee-herdsman-converters/blob/master/src/devices/sonoff.ts).
 
-- **Température ambiante**, **consigne de chauffage** (4,0 à 35,0 °C, pas de 0,5 °C), **modes** (`off`, `heat`, `auto`), **état de chauffe** (`heating` / `idle`), **batterie** et **signal Zigbee** (LQI / RSSI).
+- **Température ambiante**, **consigne de chauffage** (4,0 à 35,0 °C, pas de 0,5 °C), **modes** (`off`, `heat`, `auto`), **état de chauffe** (`heating` / `idle`), **batterie**, **signal Zigbee** (LQI / RSSI) et **Verrouillage enfant** (composant `ChildLock`, capacité `lock`, pilotable dans l'app et les routines).
 - **Réglages dans l'app** :
   - **Calibration de température** (`-7,0` à `+7,0 °C`, attribut `0x0010` du cluster Thermostat) ;
-  - **Verrouillage enfant** (cluster `0xFC11`, attribut `0x0000`) ;
   - **Détection fenêtre ouverte** (cluster `0xFC11`, attribut `0x6000`) ;
   - **Température hors-gel** (4,0 à 35,0 °C, cluster `0xFC11`, attribut `0x6002`) ;
+  - **Mode adaptatif** (`Smart Control`, cluster `0xFC11`, attribut `0x6017`) ;
+  - **Précision de régulation / hystérésis** (`-0,2` à `-1,0 °C`, cluster `0xFC11`, attribut `0x6011`) ;
+  - **Degré d'ouverture et de fermeture de la vanne** (`0` à `100 %`, cluster `0xFC11`, attributs `0x600B` et `0x600C`) ;
   - **Intervalle d'envoi** (5 à 60 min, 10 min par défaut).
 - Les attributs du cluster privé `0xFC11` sont envoyés **sans code fabricant** (le firmware du TRVZB rejette les requêtes avec `0x1286`).
 

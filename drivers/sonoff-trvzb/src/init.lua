@@ -1,7 +1,9 @@
 -- Driver Edge SmartThings pour la vanne thermostatique SONOFF TRVZB
 -- Auteur : Luis Baker (2026) - github.com/luisbaker/EdgeLinkyTIC
--- Base sur le driver officiel SmartThingsCommunity/SmartThingsEdgeDrivers
--- (drivers/SmartThings/zigbee-thermostat/src/sonoff) et Zigbee2MQTT (src/devices/sonoff.ts).
+-- Base sur :
+--   * SmartThingsCommunity/SmartThingsEdgeDrivers (zigbee-thermostat / sonoff & aqara)
+--   * Home Assistant ZHA (zigpy/zha-device-handlers zhaquirks/sonoff/trvzb.py)
+--   * Zigbee2MQTT (zigbee-herdsman-converters src/devices/sonoff.ts)
 --
 -- Clusters Zigbee utilises :
 --   * Thermostat (0x0201) :
@@ -14,9 +16,13 @@
 --   * PowerConfiguration (0x0001) :
 --       - 0x0021 BatteryPercentageRemaining (uint8, 0..200 -> 0..100 %)
 --   * Cluster prive SONOFF / eWeLink (0xFC11, sans code fabricant) :
---       - 0x0000 child_lock (Boolean)
+--       - 0x0000 child_lock (Boolean) -> composant ChildLock (capacite lock)
 --       - 0x6000 open_window (Boolean)
 --       - 0x6002 frost_protection_temperature (Int16, 0,01 C, 4,0 a 35,0 C)
+--       - 0x600B valve_opening_degree (Uint8, 0..100 %)
+--       - 0x600C valve_closing_degree (Uint8, 0..100 %)
+--       - 0x6011 temperature_control_accuracy (Int16, -100..-20 -> -1,0 a -0,2 C)
+--       - 0x6017 smart_temperature_control / adaptive_mode (Bitmap8 : 2 = actif, 0 = inactif)
 
 local capabilities = require "st.capabilities"
 local ZigbeeDriver = require "st.zigbee"
@@ -35,6 +41,7 @@ local ThermostatHeatingSetpoint = capabilities.thermostatHeatingSetpoint
 local ThermostatMode = capabilities.thermostatMode
 local ThermostatOperatingState = capabilities.thermostatOperatingState
 local Battery = capabilities.battery
+local Lock = capabilities.lock
 local Refresh = capabilities.refresh
 
 -- Cluster prive SONOFF (envoye sans manufacturerCode : le TRVZB rejette 0x1286)
@@ -42,6 +49,12 @@ local SONOFF_CLUSTER = 0xFC11
 local ATTR_CHILD_LOCK = 0x0000
 local ATTR_OPEN_WINDOW = 0x6000
 local ATTR_FROST_TEMP = 0x6002
+local ATTR_VALVE_OPENING = 0x600B
+local ATTR_VALVE_CLOSING = 0x600C
+local ATTR_TEMP_ACCURACY = 0x6011
+local ATTR_ADAPTIVE_MODE = 0x6017
+
+local CHILD_LOCK_COMPONENT = "ChildLock"
 
 local DEFAULT_MIN_SETPOINT = 4.0
 local DEFAULT_MAX_SETPOINT = 35.0
@@ -50,7 +63,6 @@ local SETPOINT_STEP = 0.5
 local MIN_HEAT_SETPOINT_LIMIT_FIELD = "min_heat_setpoint_limit"
 local MAX_HEAT_SETPOINT_LIMIT_FIELD = "max_heat_setpoint_limit"
 local PENDING_CONFIG = "pending_config"
-local PENDING_PREFS = "pending_prefs"
 
 local SUPPORTED_MODES = {
   ThermostatMode.thermostatMode.off.NAME,
@@ -118,12 +130,30 @@ local function emit_mode(device, mode)
   device:emit_event(ThermostatMode.thermostatMode[mode]())
 end
 
+local function emit_child_lock(device, locked)
+  local comp = device.profile and device.profile.components and device.profile.components[CHILD_LOCK_COMPONENT]
+  if comp == nil then return end
+  if locked then
+    device:emit_component_event(comp, Lock.lock.locked())
+  else
+    device:emit_component_event(comp, Lock.lock.unlocked())
+  end
+end
+
 local function write_sonoff_attr(device, attr_id, typed_value)
   device:send(cluster_base.write_attribute(
     device,
     data_types.ClusterId(SONOFF_CLUSTER),
     data_types.AttributeId(attr_id),
     typed_value
+  ))
+end
+
+local function read_sonoff_attr(device, attr_id)
+  device:send(cluster_base.read_attribute(
+    device,
+    data_types.ClusterId(SONOFF_CLUSTER),
+    data_types.AttributeId(attr_id)
   ))
 end
 
@@ -181,6 +211,11 @@ local function battery_pct_handler(driver, device, value, zb_rx)
   device:emit_event(Battery.battery(utils.clamp_value(utils.round(value.value / 2), 0, 100)))
 end
 
+local function child_lock_attr_handler(driver, device, value, zb_rx)
+  if value.value == nil then return end
+  emit_child_lock(device, value.value == true or value.value == 1)
+end
+
 ---------------------------------------------------------------------------
 -- Commandes SmartThings
 ---------------------------------------------------------------------------
@@ -228,6 +263,22 @@ local function mode_setter(mode)
   end
 end
 
+local function lock_child_lock(driver, device, command)
+  write_sonoff_attr(device, ATTR_CHILD_LOCK, data_types.Boolean(true))
+  emit_child_lock(device, true)
+  device.thread:call_with_delay(2, function()
+    read_sonoff_attr(device, ATTR_CHILD_LOCK)
+  end)
+end
+
+local function unlock_child_lock(driver, device, command)
+  write_sonoff_attr(device, ATTR_CHILD_LOCK, data_types.Boolean(false))
+  emit_child_lock(device, false)
+  device.thread:call_with_delay(2, function()
+    read_sonoff_attr(device, ATTR_CHILD_LOCK)
+  end)
+end
+
 local function refresh_handler(driver, device, command)
   device:send(Thermostat.attributes.LocalTemperature:read(device))
   device:send(Thermostat.attributes.OccupiedHeatingSetpoint:read(device))
@@ -236,6 +287,7 @@ local function refresh_handler(driver, device, command)
   device:send(Thermostat.attributes.MinHeatSetpointLimit:read(device))
   device:send(Thermostat.attributes.MaxHeatSetpointLimit:read(device))
   device:send(PowerConfiguration.attributes.BatteryPercentageRemaining:read(device))
+  read_sonoff_attr(device, ATTR_CHILD_LOCK)
 end
 
 ---------------------------------------------------------------------------
@@ -298,25 +350,6 @@ local function send_configuration(device)
   log.info(string.format("%s : rapports configures (max %d min)", tostring(device.label), pref_number(device, "reportInterval", 10)))
 end
 
-local function apply_preferences(device)
-  local cal = utils.clamp_value(pref_number(device, "tempCalibration", 0.0), -7.0, 7.0)
-  device:send(Thermostat.attributes.LocalTemperatureCalibration:write(device, utils.round(cal * 10)))
-
-  local child_lock = pref_bool(device, "childLock", false)
-  write_sonoff_attr(device, ATTR_CHILD_LOCK, data_types.Boolean(child_lock))
-
-  local open_window = pref_bool(device, "openWindow", false)
-  write_sonoff_attr(device, ATTR_OPEN_WINDOW, data_types.Boolean(open_window))
-
-  local frost = utils.clamp_value(pref_number(device, "frostProtectionTemp", 7.0), DEFAULT_MIN_SETPOINT, DEFAULT_MAX_SETPOINT)
-  write_sonoff_attr(device, ATTR_FROST_TEMP, data_types.Int16(utils.round(frost * 100)))
-
-  log.info(string.format(
-    "%s : reglages appliques (cal=%.1f C, enfant=%s, fenetre=%s, hors-gel=%.1f C)",
-    tostring(device.label), cal, tostring(child_lock), tostring(open_window), frost
-  ))
-end
-
 ---------------------------------------------------------------------------
 -- Cycle de vie
 ---------------------------------------------------------------------------
@@ -336,7 +369,6 @@ local function do_configure(driver, device)
   emit_supported_modes(device)
   emit_setpoint_range(device)
   send_configuration(device)
-  apply_preferences(device)
   refresh_handler(driver, device)
   device:set_field(PENDING_CONFIG, true, { persist = true })
 end
@@ -350,12 +382,38 @@ local function info_changed(driver, device, event, args)
     device:set_field(PENDING_CONFIG, true, { persist = true })
   end
 
-  if old.tempCalibration ~= new.tempCalibration
-    or old.childLock ~= new.childLock
-    or old.openWindow ~= new.openWindow
-    or old.frostProtectionTemp ~= new.frostProtectionTemp then
-    apply_preferences(device)
-    device:set_field(PENDING_PREFS, true, { persist = true })
+  if old.tempCalibration ~= new.tempCalibration then
+    local cal = utils.clamp_value(pref_number(device, "tempCalibration", 0.0), -7.0, 7.0)
+    device:send(Thermostat.attributes.LocalTemperatureCalibration:write(device, utils.round(cal * 10)))
+  end
+
+  if old.openWindow ~= new.openWindow then
+    write_sonoff_attr(device, ATTR_OPEN_WINDOW, data_types.Boolean(pref_bool(device, "openWindow", false)))
+  end
+
+  if old.frostProtectionTemp ~= new.frostProtectionTemp then
+    local frost = utils.clamp_value(pref_number(device, "frostProtectionTemp", 7.0), DEFAULT_MIN_SETPOINT, DEFAULT_MAX_SETPOINT)
+    write_sonoff_attr(device, ATTR_FROST_TEMP, data_types.Int16(utils.round(frost * 100)))
+  end
+
+  if old.adaptiveMode ~= new.adaptiveMode then
+    local adaptive = pref_bool(device, "adaptiveMode", false) and 2 or 0
+    write_sonoff_attr(device, ATTR_ADAPTIVE_MODE, data_types.Bitmap8(adaptive))
+  end
+
+  if old.tempControlAccuracy ~= new.tempControlAccuracy then
+    local acc = -utils.clamp_value(pref_number(device, "tempControlAccuracy", 100), 20, 100)
+    write_sonoff_attr(device, ATTR_TEMP_ACCURACY, data_types.Int16(utils.round(acc)))
+  end
+
+  if old.valveOpeningDegree ~= new.valveOpeningDegree then
+    local deg = utils.clamp_value(utils.round(pref_number(device, "valveOpeningDegree", 100)), 0, 100)
+    write_sonoff_attr(device, ATTR_VALVE_OPENING, data_types.Uint8(deg))
+  end
+
+  if old.valveClosingDegree ~= new.valveClosingDegree then
+    local deg = utils.clamp_value(utils.round(pref_number(device, "valveClosingDegree", 100)), 0, 100)
+    write_sonoff_attr(device, ATTR_VALVE_CLOSING, data_types.Uint8(deg))
   end
 end
 
@@ -369,11 +427,6 @@ local function maybe_reconfigure(driver, device)
     log.info(tostring(device.label) .. " : renvoi de la configuration Zigbee")
     send_configuration(device)
     device:set_field(PENDING_CONFIG, nil, { persist = true })
-  end
-  if device:get_field(PENDING_PREFS) then
-    log.info(tostring(device.label) .. " : renvoi des reglages")
-    apply_preferences(device)
-    device:set_field(PENDING_PREFS, nil, { persist = true })
   end
 end
 
@@ -403,6 +456,7 @@ local sonoff_trvzb_driver = {
     ThermostatMode,
     ThermostatOperatingState,
     Battery,
+    Lock,
     capabilities.signalStrength,
     Refresh,
   },
@@ -415,6 +469,10 @@ local sonoff_trvzb_driver = {
       [ThermostatMode.commands.off.NAME] = mode_setter(ThermostatMode.thermostatMode.off.NAME),
       [ThermostatMode.commands.heat.NAME] = mode_setter(ThermostatMode.thermostatMode.heat.NAME),
       [ThermostatMode.commands.auto.NAME] = mode_setter(ThermostatMode.thermostatMode.auto.NAME),
+    },
+    [Lock.ID] = {
+      [Lock.commands.lock.NAME] = lock_child_lock,
+      [Lock.commands.unlock.NAME] = unlock_child_lock,
     },
     [Refresh.ID] = {
       [Refresh.commands.refresh.NAME] = refresh_handler,
@@ -432,6 +490,9 @@ local sonoff_trvzb_driver = {
       },
       [PowerConfiguration.ID] = {
         [PowerConfiguration.attributes.BatteryPercentageRemaining.ID] = battery_pct_handler,
+      },
+      [SONOFF_CLUSTER] = {
+        [ATTR_CHILD_LOCK] = child_lock_attr_handler,
       },
     },
   },

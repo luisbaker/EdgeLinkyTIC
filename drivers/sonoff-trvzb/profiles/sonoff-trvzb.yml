@@ -38,6 +38,13 @@ components:
     version: 1
   categories:
   - name: Thermostat
+- id: ChildLock
+  label: Verrouillage enfant
+  capabilities:
+  - id: lock
+    version: 1
+  categories:
+  - name: SmartLock
 preferences:
   - name: "tempCalibration"
     title: "Calibration temperature (C)"
@@ -48,13 +55,6 @@ preferences:
       minimum: -7.0
       maximum: 7.0
       default: 0.0
-  - name: "childLock"
-    title: "Verrouillage enfant"
-    description: "Desactive la molette physique de la vanne."
-    required: false
-    preferenceType: boolean
-    definition:
-      default: false
   - name: "openWindow"
     title: "Detection fenetre ouverte"
     description: "Coupe le chauffage automatiquement en cas de chute brutale de temperature."
@@ -71,6 +71,44 @@ preferences:
       minimum: 4.0
       maximum: 35.0
       default: 7.0
+  - name: "adaptiveMode"
+    title: "Mode adaptatif (Smart Control)"
+    description: "Regulation intelligente de la vanne (firmware recent, attribut 0x6017)."
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
+  - name: "tempControlAccuracy"
+    title: "Precision de regulation (hysteresis)"
+    description: "Ecart de temperature avant reouverture de la vanne (-0,2 a -1,0 C)."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        "20": "-0,2 C"
+        "40": "-0,4 C"
+        "60": "-0,6 C"
+        "80": "-0,8 C"
+        "100": "-1,0 C"
+      default: "100"
+  - name: "valveOpeningDegree"
+    title: "Ouverture maximale de la vanne (%)"
+    description: "Limite d'ouverture de la vanne (0 a 100 %, firmware >= 1.1.4)."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 0
+      maximum: 100
+      default: 100
+  - name: "valveClosingDegree"
+    title: "Fermeture de la vanne (%)"
+    description: "Degre de fermeture de la vanne (0 a 100 %, firmware >= 1.1.4)."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 0
+      maximum: 100
+      default: 100
   - name: "reportInterval"
     title: "Intervalle d'envoi (minutes)"
     description: "La vanne envoie au moins une mesure a cet intervalle."
