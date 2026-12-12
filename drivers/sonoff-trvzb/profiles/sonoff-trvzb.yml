@@ -1,0 +1,129 @@
+name: sonoff-trvzb
+components:
+- id: main
+  capabilities:
+  - id: temperatureMeasurement
+    version: 1
+  - id: thermostatHeatingSetpoint
+    version: 1
+  - id: thermostatMode
+    version: 1
+  - id: thermostatOperatingState
+    version: 1
+  - id: battery
+    version: 1
+  - id: signalStrength
+    version: 1
+  - id: firmwareUpdate
+    version: 1
+  - id: refresh
+    version: 1
+  categories:
+  - name: Thermostat
+preferences:
+  - name: "tempCalibration"
+    title: "Calibration temperature (C)"
+    description: "Correction de la temperature mesuree par la vanne (-7,0 a +7,0 C)."
+    required: false
+    preferenceType: number
+    definition:
+      minimum: -7.0
+      maximum: 7.0
+      default: 0.0
+  - name: "childLock"
+    title: "Verrouillage enfant"
+    description: "Desactive la molette physique de la vanne."
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
+  - name: "openWindow"
+    title: "Detection fenetre ouverte"
+    description: "Coupe le chauffage automatiquement en cas de chute brutale de temperature."
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
+  - name: "frostProtectionTemp"
+    title: "Temperature hors-gel (C)"
+    description: "Temperature minimale maintenue en mode arret (4,0 a 35,0 C)."
+    required: false
+    preferenceType: number
+    definition:
+      minimum: 4.0
+      maximum: 35.0
+      default: 7.0
+  - name: "reportInterval"
+    title: "Intervalle d'envoi (minutes)"
+    description: "La vanne envoie au moins une mesure a cet intervalle."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        "5": "5 min"
+        "10": "10 min"
+        "15": "15 min"
+        "30": "30 min"
+        "60": "60 min"
+      default: "10"
+deviceConfig:
+  dashboard:
+    states:
+      - component: main
+        capability: temperatureMeasurement
+        version: 1
+        group: main
+        composite: true
+      - component: main
+        capability: thermostatOperatingState
+        version: 1
+        group: main
+        composite: true
+    actions: []
+    basicPlus: []
+  detailView:
+    - component: main
+      capability: temperatureMeasurement
+      version: 1
+    - component: main
+      capability: thermostatHeatingSetpoint
+      version: 1
+    - component: main
+      capability: thermostatMode
+      version: 1
+    - component: main
+      capability: thermostatOperatingState
+      version: 1
+    - component: main
+      capability: battery
+      version: 1
+    - component: main
+      capability: signalStrength
+      version: 1
+    - component: main
+      capability: refresh
+      version: 1
+  automation:
+    conditions:
+      - component: main
+        capability: temperatureMeasurement
+        version: 1
+      - component: main
+        capability: thermostatHeatingSetpoint
+        version: 1
+      - component: main
+        capability: thermostatMode
+        version: 1
+      - component: main
+        capability: thermostatOperatingState
+        version: 1
+      - component: main
+        capability: battery
+        version: 1
+    actions:
+      - component: main
+        capability: thermostatHeatingSetpoint
+        version: 1
+      - component: main
+        capability: thermostatMode
+        version: 1

@@ -1,0 +1,6 @@
+name: 'SONOFF TRVZB Luis'
+packageKey: 'sonoff-trvzb-luis'
+permissions:
+  zigbee: {}
+description: "Vanne thermostatique SONOFF TRVZB (consigne, modes, calibration, verrouillage enfant, fenetre ouverte, hors-gel, signal Zigbee). github.com/luisbaker/EdgeLinkyTIC"
+vendorSupportInformation: "https://github.com/luisbaker/EdgeLinkyTIC/issues"

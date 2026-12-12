@@ -1,10 +1,11 @@
 # Zigbee Luis — drivers SmartThings Edge (Tuya + ZLinky TIC + Yeelight)
 
-Trois drivers **SmartThings Edge**, open source (Apache-2.0), qui tournent en local sur le hub (SmartThings Station, hubs v2/v3, Aeotec), sans cloud :
+Quatre drivers **SmartThings Edge**, open source (Apache-2.0), qui tournent en local sur le hub (SmartThings Station, hubs v2/v3, Aeotec), sans cloud :
 
 - **Zigbee Luis (Tuya et ZLinky)** (dossier racine) : appareils Zigbee Tuya courants et module **ZLinky TIC** qui lit un compteur Linky ;
 - **Yeelight LAN Luis** (`drivers/yeelight-lan/`) : ampoules **Yeelight Wi-Fi** pilotées en local, sans app ni cloud Yeelight. Voir [Ampoules Yeelight (Wi-Fi)](#ampoules-yeelight-wi-fi) ;
-- **SONOFF Temperature Luis** (`drivers/sonoff-snzb/`) : capteur **SONOFF SNZB-02P** avec intervalle d'envoi réglable. Voir [Capteur SONOFF SNZB-02P](#capteur-sonoff-snzb-02p).
+- **SONOFF Temperature Luis** (`drivers/sonoff-snzb/`) : capteur **SONOFF SNZB-02P** avec intervalle d'envoi réglable. Voir [Capteur SONOFF SNZB-02P](#capteur-sonoff-snzb-02p) ;
+- **SONOFF TRVZB Luis** (`drivers/sonoff-trvzb/`) : vanne thermostatique **SONOFF TRVZB** (consigne, modes, calibration, verrouillage enfant, fenêtre ouverte, hors-gel). Voir [Vanne thermostatique SONOFF TRVZB](#vanne-thermostatique-sonoff-trvzb).
 
 Les échelles, datapoints et attributs viennent du code open source de [Zigbee2MQTT](https://github.com/Koenkk/zigbee-herdsman-converters) et de [Home Assistant (ZHA)](https://github.com/zigpy/zha-device-handlers), comparés aux [drivers officiels SmartThings](https://github.com/SmartThingsCommunity/SmartThingsEdgeDrivers).
 
@@ -33,7 +34,8 @@ Les échelles, datapoints et attributs viennent du code open source de [Zigbee2M
 | Ruban LED RGB | `TS0503B` / `_TZ3210_wp1k8xws` | ✅ testé (commandes acceptées) |
 | Module ZLinky TIC (compteur Linky) | `ZLinky_TIC` / `LiXee` | ⚠️ non testé avec un vrai module |
 | Ampoule Yeelight 1S Color (Wi-Fi) | `color4` (YLDP13YL), driver Yeelight LAN | ✅ testé |
-| Capteur température / humidité SONOFF | `SNZB-02P` / `eWeLink`, driver SONOFF Temperature Luis | ⚠️ non testé |
+| Capteur température / humidité SONOFF | `SNZB-02P` / `eWeLink`, driver SONOFF Temperature Luis | ✅ installé sur Edge |
+| Vanne thermostatique SONOFF | `TRVZB` / `SONOFF`, driver SONOFF TRVZB Luis | ⚠️ non testé |
 
 « Testé » veut dire : installé sur une SmartThings Station, valeurs vérifiées dans les logs du hub et dans l'app.
 
@@ -87,6 +89,19 @@ Driver séparé **SONOFF Temperature Luis** (`drivers/sonoff-snzb/`), repris du 
 - Le reste vient du driver officiel : corrections `tempOffset` / `humidityOffset` (appliquées par la plateforme), plage min/max, batterie.
 - Le capteur dort : après un changement de réglage, la configuration lui est envoyée au prochain message reçu. Après la bascule sur ce driver, appuie sur son bouton.
 - Plus d'envois = pile qui dure moins longtemps.
+
+## Vanne thermostatique SONOFF TRVZB
+
+Driver séparé **SONOFF TRVZB Luis** (`drivers/sonoff-trvzb/`), basé sur les clusters Zigbee de [Zigbee2MQTT (`src/devices/sonoff.ts`)](https://github.com/Koenkk/zigbee-herdsman-converters/blob/master/src/devices/sonoff.ts).
+
+- **Température ambiante**, **consigne de chauffage** (4,0 à 35,0 °C, pas de 0,5 °C), **modes** (`off`, `heat`, `auto`), **état de chauffe** (`heating` / `idle`), **batterie** et **signal Zigbee** (LQI / RSSI).
+- **Réglages dans l'app** :
+  - **Calibration de température** (`-7,0` à `+7,0 °C`, attribut `0x0010` du cluster Thermostat) ;
+  - **Verrouillage enfant** (cluster `0xFC11`, attribut `0x0000`) ;
+  - **Détection fenêtre ouverte** (cluster `0xFC11`, attribut `0x6000`) ;
+  - **Température hors-gel** (4,0 à 35,0 °C, cluster `0xFC11`, attribut `0x6002`) ;
+  - **Intervalle d'envoi** (5 à 60 min, 10 min par défaut).
+- Les attributs du cluster privé `0xFC11` sont envoyés **sans code fabricant** (le firmware du TRVZB rejette les requêtes avec `0x1286`).
 
 ## Ampoules Yeelight (Wi-Fi)
 

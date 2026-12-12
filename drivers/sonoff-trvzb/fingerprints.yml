@@ -1,0 +1,6 @@
+zigbeeManufacturer:
+  - id: SONOFF/TRVZB
+    deviceLabel: SONOFF TRVZB Vanne Thermostatique
+    manufacturer: SONOFF
+    model: TRVZB
+    deviceProfileName: sonoff-trvzb

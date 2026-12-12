@@ -2,6 +2,11 @@
 
 ## Non publié
 
+### Nouveau driver : SONOFF TRVZB Luis
+- Driver séparé (`drivers/sonoff-trvzb/`) pour la vanne thermostatique SONOFF TRVZB (`SONOFF` / `TRVZB`).
+- Température ambiante, consigne de chauffage (4 à 35 °C, pas 0,5 °C), modes (`off`, `heat`, `auto`), état de chauffe (`heating` / `idle`), batterie et signal Zigbee (LQI / RSSI).
+- Réglages : calibration de température (-7 à +7 °C), verrouillage enfant, détection fenêtre ouverte, température hors-gel (cluster privé `0xFC11` sans code fabricant), intervalle d'envoi (5 à 60 min). Non testé sur une vraie vanne.
+
 ### Nouveau driver : SONOFF Temperature Luis
 - Driver séparé (`drivers/sonoff-snzb/`) pour le SONOFF SNZB-02P, repris du driver officiel `zigbee-humidity-sensor`.
 - Intervalle d'envoi (5 à 120 min) et seuil de température (0,1 à 0,5 °C) réglables, au lieu de 2 h et 0,5 °C dans le driver officiel. Non testé sur un vrai capteur.
